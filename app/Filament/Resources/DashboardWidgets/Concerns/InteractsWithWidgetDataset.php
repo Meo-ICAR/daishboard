@@ -130,11 +130,12 @@ trait InteractsWithWidgetDataset
         return $widget;
     }
 
-    public function runQuery(): void
+    public function runQuery(bool $fresh = false): void
     {
         $result = app(WidgetDatasetRunner::class)->run(
             $this->datasetQuery(),
             $this->cohortFilters(),
+            fresh: $fresh,
         );
 
         $this->queryColumns = $result['columns'];

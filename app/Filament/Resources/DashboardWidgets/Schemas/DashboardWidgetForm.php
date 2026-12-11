@@ -95,6 +95,12 @@ class DashboardWidgetForm
                 Textarea::make('query')
                     ->label(__('filament/admin/dashboard_widget_resource.query'))
                     ->columnSpanFull(),
+                Textarea::make('legend')
+                    ->label(__('filament/admin/dashboard_widget_resource.legend'))
+                    ->helperText(__('filament/admin/dashboard_widget_resource.legend_help'))
+                    ->rows(4)
+                    ->columnSpanFull()
+                    ->nullable(),
                 TextInput::make('settings')
                     ->label(__('filament/admin/dashboard_widget_resource.settings')),
                 TextInput::make('grid_position')

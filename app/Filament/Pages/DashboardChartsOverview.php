@@ -192,6 +192,7 @@ class DashboardChartsOverview extends Page
                 'isMaster' => $this->master !== null && (int) $widget->getKey() === $this->master,
                 'hasChildren' => $hasChildren,
                 'drillable' => $hasChildren && ($this->master === null || (int) $widget->getKey() === $this->master),
+                'legend' => filled($widget->legend) ? (string) $widget->legend : null,
                 'hasProject' => $widget->project_id !== null,
                 'projectName' => $widget->project?->name,
                 'drillUrl' => $hasChildren
@@ -295,6 +296,16 @@ class DashboardChartsOverview extends Page
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('refreshData')
+                ->label('Aggiorna dati')
+                ->icon(Heroicon::OutlinedArrowPath)
+                ->color('gray')
+                ->tooltip('Riesegue le query dei widget ignorando la cache')
+                ->action(function (): void {
+                    app(WidgetDatasetRunner::class)->flushCache();
+                    $this->rebuild();
+                }),
+
             Action::make('dashboard')
                 ->label(fn (): string => 'Dashboard: '.($this->dashboardTitle() ?? '—'))
                 ->icon(Heroicon::OutlinedRectangleGroup)

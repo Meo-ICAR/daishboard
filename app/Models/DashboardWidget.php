@@ -30,6 +30,7 @@ class DashboardWidget extends Model
         'title',
         'type',
         'query',
+        'legend',
         'settings',
         'grid_position',
         'order',

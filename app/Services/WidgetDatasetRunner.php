@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Support\DataNavigatorProfile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -18,6 +20,11 @@ use Throwable;
  */
 class WidgetDatasetRunner
 {
+    private const CACHE_VERSION_KEY = 'widget-dataset:version';
+
+    /** Oltre questo numero di righe il risultato non viene messo in cache. */
+    private const CACHE_MAX_ROWS = 10000;
+
     public function __construct(
         protected TableSchemaInspector $inspector,
         protected DateFieldSemanticsMap $semantics,
@@ -30,7 +37,7 @@ class WidgetDatasetRunner
      * @param  array<string, scalar|null>  $params  valori dei parametri di drill-down (`:nome`) delle query figlie
      * @return array{columns: list<string>, rows: array<int, array<string, mixed>>, numericColumns: list<string>, error: ?string}
      */
-    public function run(?string $sql, array $columnFilters = [], array $params = []): array
+    public function run(?string $sql, array $columnFilters = [], array $params = [], bool $fresh = false): array
     {
         $empty = ['columns' => [], 'rows' => [], 'numericColumns' => [], 'error' => null];
 
@@ -54,6 +61,17 @@ class WidgetDatasetRunner
 
         [$query, $bindings] = $this->applyFilters($query, $columnFilters);
 
+        $ttl = (int) config('data_navigator.widget_cache_ttl', 0);
+        $cacheKey = $this->cacheKey($query, $bindings);
+
+        if ($ttl > 0 && ! $fresh) {
+            $cached = Cache::get($cacheKey);
+
+            if (is_array($cached)) {
+                return $cached;
+            }
+        }
+
         try {
             $results = DB::connection('dbai')->select($query, $bindings);
         } catch (Throwable $e) {
@@ -61,18 +79,46 @@ class WidgetDatasetRunner
         }
 
         if ($results === []) {
-            return $empty;
+            $dataset = $empty;
+        } else {
+            $columns = array_keys((array) $results[0]);
+            $rows = array_values(array_map(static fn ($row): array => (array) $row, $results));
+
+            $numericColumns = array_values(array_filter(
+                $columns,
+                fn (string $column): bool => $this->columnIsNumeric($column, $rows),
+            ));
+
+            $dataset = ['columns' => $columns, 'rows' => $rows, 'numericColumns' => $numericColumns, 'error' => null];
         }
 
-        $columns = array_keys((array) $results[0]);
-        $rows = array_values(array_map(static fn ($row): array => (array) $row, $results));
+        if ($ttl > 0 && count($dataset['rows']) <= self::CACHE_MAX_ROWS) {
+            Cache::put($cacheKey, $dataset, $ttl);
+        }
 
-        $numericColumns = array_values(array_filter(
-            $columns,
-            fn (string $column): bool => $this->columnIsNumeric($column, $rows),
-        ));
+        return $dataset;
+    }
 
-        return ['columns' => $columns, 'rows' => $rows, 'numericColumns' => $numericColumns, 'error' => null];
+    /**
+     * Invalida in blocco tutti i risultati in cache dei widget (cambia la versione della chiave).
+     */
+    public function flushCache(): void
+    {
+        Cache::forever(self::CACHE_VERSION_KEY, (string) Str::uuid());
+    }
+
+    /**
+     * Chiave di cache: versione, database collegato, SQL finale e parametri
+     * (identica per tutti gli utenti, perché la query non dipende dall'utente).
+     *
+     * @param  array<int, mixed>  $bindings
+     */
+    protected function cacheKey(string $query, array $bindings): string
+    {
+        $version = (string) Cache::get(self::CACHE_VERSION_KEY, '0');
+        $database = DB::connection('dbai')->getDatabaseName();
+
+        return 'widget-dataset:'.md5($version.'|'.$database.'|'.$query.'|'.json_encode($bindings));
     }
 
     /**

@@ -12,6 +12,7 @@ use App\Support\DateDisplay;
 use App\Support\NumberFormat;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\RepeatableEntry;
@@ -439,6 +440,32 @@ class ViewDashboardWidget extends Page implements HasTable
     protected function tableHeaderActions(): array
     {
         return [
+            Action::make('legend')
+                ->label(__('filament/admin/view_dashboard_widget.legend'))
+                ->icon(Heroicon::OutlinedInformationCircle)
+                ->color('gray')
+                ->tooltip(fn (): string => $this->widgetLegend() ?? __('filament/admin/view_dashboard_widget.legend_empty'))
+                ->modalHeading(__('filament/admin/view_dashboard_widget.legend'))
+                ->fillForm(fn (): array => ['legend' => $this->widgetLegend()])
+                ->schema([
+                    Textarea::make('legend')
+                        ->label(__('filament/admin/view_dashboard_widget.legend'))
+                        ->rows(6)
+                        ->nullable(),
+                ])
+                ->action(function (array $data): void {
+                    $widget = DashboardWidget::query()->findOrFail($this->recordId);
+
+                    abort_unless(DashboardWidgetResource::canEdit($widget), 403);
+
+                    $widget->update(['legend' => filled($data['legend'] ?? null) ? $data['legend'] : null]);
+
+                    Notification::make()
+                        ->title(__('filament/admin/view_dashboard_widget.legend_saved'))
+                        ->success()
+                        ->send();
+                }),
+
             Action::make('backToAggregate')
                 ->label(__('filament/admin/view_dashboard_widget.back_to_aggregate'))
                 ->icon(Heroicon::OutlinedArrowUturnLeft)
@@ -451,7 +478,7 @@ class ViewDashboardWidget extends Page implements HasTable
             Action::make('runQuery')
                 ->label(__('filament/admin/view_dashboard_widget.run_query'))
                 ->icon(Heroicon::OutlinedArrowPath)
-                ->action(fn () => $this->runQuery()),
+                ->action(fn () => $this->runQuery(fresh: true)),
 
             Action::make('exportExcel')
                 ->label(__('filament/admin/view_dashboard_widget.export_excel'))
@@ -641,6 +668,16 @@ class ViewDashboardWidget extends Page implements HasTable
         }
 
         return implode(' · ', $parts);
+    }
+
+    /**
+     * Legenda del widget (testo libero mostrato nell'icona info), null se vuota.
+     */
+    protected function widgetLegend(): ?string
+    {
+        $legend = DashboardWidget::query()->whereKey($this->recordId)->value('legend');
+
+        return filled($legend) ? (string) $legend : null;
     }
 
     public function getTitle(): string|Htmlable

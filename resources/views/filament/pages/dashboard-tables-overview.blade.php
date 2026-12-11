@@ -59,6 +59,14 @@
                                     <a href="{{ $table['url'] }}"
                                        class="dt-link text-sm font-medium text-primary-600 hover:underline dark:text-primary-400"
                                        title="Apri le righe della tabella">{{ $table['title'] }}</a>
+                                    @if (filled($table['legend']))
+                                        <span class="shrink-0 cursor-help"
+                                              x-data
+                                              x-tooltip="{ content: @js($table['legend']), theme: $store.theme }"
+                                              aria-label="{{ $table['legend'] }}">
+                                            <x-filament::icon icon="heroicon-o-information-circle" class="h-4 w-4 text-gray-400 dark:text-gray-500" />
+                                        </span>
+                                    @endif
                                 </div>
 
                                 @if (! empty($table['children']))
@@ -69,6 +77,14 @@
                                                 <a href="{{ $child['url'] }}"
                                                    class="dt-link text-xs font-medium text-gray-600 hover:text-primary-600 hover:underline dark:text-gray-400 dark:hover:text-primary-400"
                                                    title="Apri le righe della tabella di dettaglio">{{ $child['title'] }}</a>
+                                                @if (filled($child['legend']))
+                                                    <span class="shrink-0 cursor-help"
+                                                          x-data
+                                                          x-tooltip="{ content: @js($child['legend']), theme: $store.theme }"
+                                                          aria-label="{{ $child['legend'] }}">
+                                                        <x-filament::icon icon="heroicon-o-information-circle" class="h-3.5 w-3.5 text-gray-400 dark:text-gray-500" />
+                                                    </span>
+                                                @endif
                                             </li>
                                         @endforeach
                                     </ul>

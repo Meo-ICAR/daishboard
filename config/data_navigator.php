@@ -20,6 +20,10 @@ return [
 
     'connection' => env('DATA_NAVIGATOR_CONNECTION', 'dbai'),
 
+    // Secondi di validità in cache dei risultati dei widget (0 = cache disattivata).
+    // La cache viene riscaldata al login (App\Jobs\WarmWidgetCache).
+    'widget_cache_ttl' => (int) env('WIDGET_CACHE_TTL', 600),
+
     // Forza un profilo per chiave, ignorando il nome del database collegato.
     'profile' => env('DATA_NAVIGATOR_PROFILE'),
 

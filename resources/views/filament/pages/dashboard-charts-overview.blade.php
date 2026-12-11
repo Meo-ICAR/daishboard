@@ -48,6 +48,15 @@
                                 @endif
                             @endif
 
+                            @if (filled($chart['legend']))
+                                <span class="shrink-0 cursor-help"
+                                      x-data
+                                      x-tooltip="{ content: @js($chart['legend']), theme: $store.theme }"
+                                      aria-label="{{ $chart['legend'] }}">
+                                    <x-filament::icon icon="heroicon-o-information-circle" class="h-4 w-4 text-gray-400 dark:text-gray-500" />
+                                </span>
+                            @endif
+
                             @if ($chart['hasProject'])
                                 <span class="shrink-0" title="{{ $studyTitle }}" aria-label="{{ $studyTitle }}">
                                     <x-filament::icon icon="heroicon-o-beaker" class="h-4 w-4 text-primary-500" />

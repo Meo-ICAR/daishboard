@@ -218,6 +218,7 @@ class DashboardTablesOverview extends Page
             ->map(fn (DashboardWidget $master): array => [
                 'id' => (int) $master->getKey(),
                 'title' => $master->title ?? ('Widget #'.$master->getKey()),
+                'legend' => filled($master->legend) ? (string) $master->legend : null,
                 'url' => DashboardWidgetResource::getUrl('view', ['record' => $master->getKey()]),
                 'children' => $this->onlyTables($master->detailWidgets()->getQuery())
                     ->orderBy('order')
@@ -226,6 +227,7 @@ class DashboardTablesOverview extends Page
                     ->map(fn (DashboardWidget $child): array => [
                         'id' => (int) $child->getKey(),
                         'title' => $child->title ?? ('Widget #'.$child->getKey()),
+                        'legend' => filled($child->legend) ? (string) $child->legend : null,
                         'url' => DashboardWidgetResource::getUrl('view', ['record' => $child->getKey()]),
                     ])
                     ->all(),
